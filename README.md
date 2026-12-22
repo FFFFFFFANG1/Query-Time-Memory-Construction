@@ -1,9 +1,14 @@
 # ![MemSeeker — Query-time memory construction](docs/assets/memseeker.svg)
 
 <p align="center">
+  <strong>English</strong> &nbsp; / &nbsp; <a href="README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
   <a href="#run-the-demo"><strong>Quick start</strong></a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
   <a href="#configure-the-agent">Configuration</a> &nbsp;·&nbsp;
+  <a href="#results-from-the-paper">Paper results</a> &nbsp;·&nbsp;
   <a href="#run-the-general-suite">Evaluation</a> &nbsp;·&nbsp;
   <a href="memseeker/README.md">Agent guide</a>
 </p>
@@ -55,6 +60,12 @@ To generate an answer, [configure the agent](#configure-the-agent).
 </details>
 
 ## How it works
+
+<p align="center">
+  <a href="docs/assets/memseeker-overview.png"><img src="docs/assets/memseeker-overview.png" width="100%" alt="MemSeeker retrieves records and prior claims, updates working notes during search, and stores supported claims in an evidence tree after answering."></a>
+  <br>
+  <em>MemSeeker overview from the paper. Follow a question from the first retrieval to the evidence tree.</em>
+</p>
 
 1. **Retrieve.** The general suite starts with the original question. It retrieves up to
    eight raw hits and eight claims from earlier questions in the same corpus. It presents
@@ -116,6 +127,14 @@ This command sends the example to the configured model and writes the trace to
 ```bash
 python -m memseeker.src.demo --answer --env .env
 ```
+
+## Results from the paper
+
+<p align="center">
+  <a href="docs/assets/general-performance-vs-cost.png"><img src="docs/assets/general-performance-vs-cost.png" width="90%" alt="Score versus tokens per query for MemSeeker and ten baseline configurations. A gold star marks MemSeeker near the upper left."></a>
+  <br>
+  <em>The gold star marks MemSeeker. Higher scores are better, and moving left means fewer tokens per query.</em>
+</p>
 
 ## Run the general suite
 
