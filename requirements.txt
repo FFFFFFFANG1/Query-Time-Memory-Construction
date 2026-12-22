@@ -1,0 +1,15 @@
+# Python 3.12
+bm25s==0.3.9
+PyStemmer==3.1.0
+numpy==2.5.5
+scipy==1.18.1
+openai==2.54.0
+httpx==0.28.1
+tiktoken==0.14.0
+requests==2.34.2
+tqdm==4.70.1
+huggingface_hub==1.33.0
+pytest==9.2.0
+psutil==7.2.2
+fastapi==0.165.0
+uvicorn==0.54.0

@@ -1,0 +1,70 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Virtual environments
+.venv/
+venv/
+env/
+envs/
+
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.tox/
+.nox/
+.uv-cache/
+
+# Build, packaging, and coverage output
+build/
+dist/
+*.egg-info/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Local experiment archives and persistent retrieval indexes
+/experiment/
+/cache/
+/experiments
+/baseline-validation
+
+# Large local artifacts
+/models/
+/data/
+/bench/data/
+/data-gym-cache/
+/output/
+/outputs/
+/workspace/
+/baselines/
+
+# Retrieval caches
+**/rag_cache/
+**/embedding_cache/
+**/bm25_index/
+**/bm25_chunks/
+
+# Local scratch and runtime files
+debug/
+.cache/
+.tmp/
+*.log
+*.pid
+:memory:.ses
+
+# Editors and OS metadata
+.DS_Store
+.idea/
+.vscode/
+.cursor/
+*.swp
+*~

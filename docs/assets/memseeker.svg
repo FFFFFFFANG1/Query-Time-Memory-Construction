@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="256" viewBox="0 0 1120 256" role="img" aria-labelledby="title desc">
+  <title id="title">MemSeeker — Query-time memory construction</title>
+  <desc id="desc">A lighthouse casts a beam across a starry coast, recalling the lighthouse tour in the retrieval demo.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="0.35">
+      <stop stop-color="#101a34"/><stop offset=".54" stop-color="#132747"/><stop offset="1" stop-color="#256077"/>
+    </linearGradient>
+    <radialGradient id="horizon">
+      <stop stop-color="#8beada" stop-opacity=".65"/><stop offset="1" stop-color="#48b7be" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#ffe6aa" stop-opacity="0"/><stop offset=".6" stop-color="#ffe7af" stop-opacity=".19"/><stop offset="1" stop-color="#fff1ba" stop-opacity=".94"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#308b98"/><stop offset="1" stop-color="#102644"/>
+    </linearGradient>
+    <linearGradient id="shade">
+      <stop offset=".28" stop-color="#101c36"/><stop offset=".68" stop-color="#101c36" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lamp">
+      <stop stop-color="#fff8c9" stop-opacity=".96"/><stop offset="1" stop-color="#ffd97a" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="frame"><rect width="1120" height="256" rx="18"/></clipPath>
+    <path id="star" d="M0-6 1-1 5 0 1 1 0 6-1 1-5 0-1-1Z"/>
+    <path id="pine" d="M0-46 6-29 3-30 10-17 6-18 13-4 2-6 2 0H-2V-6L-13-4-6-18-10-17-3-30-6-29Z"/>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M0 0H1120V256H0Z"/>
+    <ellipse cx="870" cy="186" rx="460" ry="190" fill="url(#horizon)"/>
+    <g fill="#c9fff7">
+      <use href="#star" x="571" y="49"/><use href="#star" x="1010" y="86"/>
+      <use href="#star" x="771" y="123"/><use href="#star" x="695" y="20"/>
+      <circle cx="458" cy="42" r="1.5"/><circle cx="531" cy="139" r="1.5"/>
+      <circle cx="640" cy="77" r="1.6"/><circle cx="855" cy="20" r="1.6"/>
+      <circle cx="761" cy="40" r="1.2"/><circle cx="612" cy="120" r="1.2"/>
+      <circle cx="970" cy="27" r="1.5"/><circle cx="1005" cy="51" r="1.2"/>
+      <circle cx="1055" cy="110" r="1.2"/><circle cx="824" cy="101" r="1.4"/>
+      <circle cx="693" cy="141" r="1.4"/><circle cx="1084" cy="36" r="1.4"/>
+    </g>
+    <path fill="#fff3d1" d="M1051 39a19 19 0 1 0 21 24 17 17 0 0 1-21-24"/>
+    <path d="M922 69 449-17V137Z" fill="url(#beam)"/>
+    <path d="M299 186 440 164 511 169 568 151 596 158 639 146 696 166 753 157 807 168 861 150 966 174 1019 149 1060 151 1120 126V209H299Z" fill="#245570"/>
+    <path d="M360 144 510 170 543 163 636 188 712 175 765 188 851 174 946 191 1120 151V208H360Z" fill="#153c58"/>
+    <path d="M0 190H1120V256H0Z" fill="url(#sea)"/>
+    <g fill="none" stroke-linecap="round">
+      <path stroke="#94e3d1" stroke-width="1.5" d="M625 191H845M678 197H746M789 195H817M588 211H646M660 205H700M751 214H814M839 219H873M725 237H776"/>
+      <path stroke="#2d7886" stroke-width="3" d="M584 228H743M765 231H868M635 248H813M553 217H651M700 221H805M840 243H942"/>
+      <path stroke="#fce7b2" stroke-width="2.5" d="M741 191H774M733 194H754M761 198H778M724 203H757M734 210H747M710 216H738M742 221H765M699 230H735M713 243H752"/>
+    </g>
+    <g transform="translate(924 0)">
+      <path fill="#f3eddc" d="M-13 86H13L23 181H-23Z"/>
+      <path fill="#ff8468" d="M-16 111H16L18 132H-18Z"/>
+      <path fill="#27516b" opacity=".58" d="M4 86H14L24 181H8Z"/>
+      <path fill="#132942" d="M-4 99v-6a3 3 0 0 1 6 0v6ZM-4 151v-7a3 3 0 0 1 6 0v7ZM-20 80H20L14 88H-14Z"/>
+      <path fill="#fef3ba" stroke="#162940" stroke-width="3" d="M-13 58H13V80H-13Z"/>
+      <path fill="#ff896e" stroke="#142841" stroke-width="2" d="M-18 58 0 44 18 58Z"/>
+      <path fill="none" stroke="#112740" stroke-width="2" d="M0 45V35M-21 81V73H21V81M-5 58V80M6 58V80"/>
+      <circle cy="68" r="32" fill="url(#lamp)"/><circle cy="68" r="5" fill="#fffbdd"/>
+      <path fill="#cde6dd" d="M24 158H65V181H24Z"/>
+      <path fill="#ee775c" d="M18 158 30 145H58L71 158Z"/>
+      <path fill="#132943" d="M39 167H46V180H39ZM54 165H60V171H54Z"/>
+    </g>
+    <g fill="#122b43">
+      <use href="#pine" x="1011" y="177"/><use href="#pine" transform="translate(1030 181) scale(.76)"/>
+      <use href="#pine" transform="translate(1096 173) scale(1.1)"/>
+      <path d="M795 204 831 191 864 187 887 168 940 174 967 169 1006 177 1064 164 1120 168V228L1030 221 971 204Z"/>
+    </g>
+    <path fill="#0c2036" d="M777 256 809 249 848 250 902 233 945 231 968 219 1018 208 1065 179 1120 162V256Z"/>
+    <g fill="#0c2036">
+      <use href="#pine" transform="translate(1054 196) scale(.97)"/><use href="#pine" transform="translate(1074 192) scale(1.37)"/>
+      <use href="#pine" transform="translate(1111 179) scale(1.59)"/>
+    </g>
+    <path fill="url(#shade)" d="M0 0H1120V256H0Z"/>
+    <g font-family="Verdana,DejaVu Sans,sans-serif">
+      <text x="61" y="132" fill="#f7fcff" font-size="76" font-weight="700" letter-spacing="-3">Mem<tspan fill="#83ebdb">Seeker</tspan></text>
+      <text x="65" y="177" font-size="26" fill="#d2e4f7">Query-time memory construction</text>
+    </g>
+  </g>
+</svg>
