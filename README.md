@@ -5,61 +5,30 @@
 </p>
 
 <p align="center">
-  <a href="#run-the-demo"><strong>Quick start</strong></a> &nbsp;·&nbsp;
-  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
-  <a href="#configure-the-agent">Configuration</a> &nbsp;·&nbsp;
-  <a href="#results-from-the-paper">Paper results</a> &nbsp;·&nbsp;
-  <a href="#run-the-general-suite">Evaluation</a> &nbsp;·&nbsp;
-  <a href="memseeker/README.md">Agent guide</a>
+  <a href="#how-it-works"><strong>How it works</strong></a> &nbsp;·&nbsp;
+  <a href="#general-suite">General suite</a> &nbsp;·&nbsp;
+  <a href="#how-persistence-helps">How persistence helps</a> &nbsp;·&nbsp;
+  <a href="#configure-the-agent">Setup</a> &nbsp;·&nbsp;
+  <a href="#run-the-general-suite">Evaluation</a>
 </p>
 
 **MemSeeker builds memory as it answers questions.** It searches conversations or documents,
 keeps a short list of cited facts and open questions, and saves claims that later questions
 can reuse. Each claim points back to the records that support it.
 
-## Run the demo
-
-Start with four messages and a local BM25 search. You only need Python 3.12 and the
-packages below. Run these commands from the repository root.
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m memseeker.src.demo
-```
-
-> **Where and when do we meet for the lighthouse tour? What should I bring?**
-
-Only Leo's message matches `lighthouse`. The two messages around it contain the answer.
-
-| Retrieved turn | Source | Conversation |
-| :--- | :--- | :--- |
-| Previous | `R1.1` | **Mia** · Meet at the north entrance at 8:30. |
-| **Match** | `R2.1` | **Leo** · For the **lighthouse** tour? |
-| Next | `R3.1` | **Mia** · Yes, bring a raincoat. |
-
-The demo stops at retrieval. It needs no API key, model weights, or benchmark data.
-To generate an answer, [configure the agent](#configure-the-agent).
-
-<details>
-<summary>See the exact retrieval output</summary>
-
-```text
-<raw>
-[Previous] [R1.1] Mia: Meet at the north entrance at 8:30.
-</raw>
-<raw>
-[Match] [R2.1] Leo: For the lighthouse tour?
-</raw>
-<raw>
-[Next] [R3.1] Mia: Yes, bring a raincoat.
-</raw>
-```
-
-</details>
-
 ## How it works
+
+**When should an agent build memory, and what should it keep for the next question?**
+
+| Approach | When it builds knowledge | What the next question can use |
+| :--- | :--- | :--- |
+| Memory as System (MaS) | Extracts and consolidates facts before any question arrives. | A prebuilt store. Details omitted during extraction can be hard to recover. |
+| Memory as Agent (MaA, stateless) | Searches raw records and reasons over them for each question. | The raw records. The agent has to reconstruct earlier conclusions. |
+| **MemSeeker** | **Uses the question to decide what to search for and record.** | **Raw records and cited claims from previous answers.** |
+
+This is **query-time memory construction (QTMC)**. The agent starts with an empty claim
+store. Its working notes guide the current search. After the answer, deterministic rules
+turn supported claims and citations into persistent memory without another LLM call.
 
 <p align="center">
   <a href="docs/assets/memseeker-overview.png"><img src="docs/assets/memseeker-overview.png" width="100%" alt="MemSeeker retrieves records and prior claims, updates working notes during search, and stores supported claims in an evidence tree after answering."></a>
@@ -76,6 +45,9 @@ To generate an answer, [configure the agent](#configure-the-agent).
 3. **Reuse.** A claim needs citations to at least two distinct parent records. Two chunks
    of one record count once. The [Hierarchical Evidence Tree](memseeker/README.md#cross-question-memory)
    keeps these claims available to later questions in that corpus.
+
+<details>
+<summary>Inside the agent · Context layers and retrieval modes</summary>
 
 ### What stays in context?
 
@@ -96,12 +68,55 @@ returns up to 20,000 characters. [Read about context isolation →](memseeker/RE
 | **Retrieval unit** | One message or agent step, with neighboring context | A document chunk |
 | **Chunking** | Turns up to 716 tokens stay intact. Longer turns target 512 tokens per chunk. | 1,024 tokens per chunk by default |
 | **Claims** | Mention dates when available. Summary can revise a claim. | Static claims |
-| **Benchmarks** | LoCoMo-Refined, LongMemEval, Memora, BEAM, AMA | CL-bench, CL-bench-Life, HotpotQA |
 
 For your own data, see [dialogue and document formats](memseeker/README.md#retrieval)
 and [how to run a single question](memseeker/README.md#indexes-and-running-the-agent).
 
+</details>
+
+## General suite
+
+**4 domains · 8 benchmarks · 300 questions each · 2,400 questions over 953 corpora**
+
+| Domain | Benchmarks | Questions |
+| :--- | :--- | ---: |
+| Conversational and personalized memory | LoCoMo-Refined, LongMemEval, BEAM, Memora | 1,200 |
+| Agent trajectory recall | AMA-Bench | 300 |
+| Multi-document reasoning | HotpotQA-Shared | 300 |
+| Context learning | CL-bench, CL-bench Life | 600 |
+
+Memory stays within a corpus. LongMemEval and both CL benchmarks have one question
+per corpus in this selection, so they test search without cross-question reuse.
+
+<p align="center">
+  <a href="docs/assets/general-performance-vs-cost.png"><img src="docs/assets/general-performance-vs-cost.png" width="90%" alt="Score versus tokens per query for MemSeeker and ten baseline configurations. A gold star marks MemSeeker near the upper left."></a>
+  <br>
+  <em>General suite results from the paper. The gold star marks MemSeeker. Higher scores are better, and moving left means fewer tokens per query.</em>
+</p>
+
+## How persistence helps
+
+The **MuSiQue ablation** (paper, Table 3) holds the agent fixed and varies access to
+the evidence tree. After 105 warm-up questions, the agent answered **145 new questions**
+with overlapping evidence. It could reuse earlier facts and search for the missing links.
+
+| MuSiQue B-set | Accuracy ↑ | Needed further search ↓ | Total tokens ↓ |
+| :--- | ---: | ---: | ---: |
+| Stateless | 71.03% | 81.38% | 3.78M |
+| **With persistence** | **77.93%** | **50.34%** | **2.26M** |
+
+Accuracy rose **6.90 percentage points** with **40.2% fewer tokens** on the new questions.
+Totals exclude warm-up. Further search means any search after the initial retrieval.
+
 ## Configure the agent
+
+Set up a Python 3.12 environment in the repository root.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
 
 Use Linux with Bubblewrap (`bwrap`) and ripgrep (`rg`) for the agent's read-only Bash tool.
 On Debian or Ubuntu, install them with `sudo apt-get install bubblewrap ripgrep`.
@@ -119,26 +134,10 @@ cp .env.example .env
 | Embeddings | `EMBEDDING_MODEL`, `EMBEDDING_BASE`, `EMBEDDING_API_KEY` | Hybrid search |
 | Judge | `JUDGE_LLM`, `JUDGE_LLM_BASE`, `JUDGE_API_KEY` | Benchmark scoring |
 
-For the lighthouse demo, fill in **only the agent settings**. Choose an OpenAI-compatible
-Chat Completions endpoint that supports tool calling and low reasoning effort.
-This command sends the example to the configured model and writes the trace to
-`cache/demo/run-*/logs/trajectories.jsonl`.
-
-```bash
-python -m memseeker.src.demo --answer --env .env
-```
-
-## Results from the paper
-
-<p align="center">
-  <a href="docs/assets/general-performance-vs-cost.png"><img src="docs/assets/general-performance-vs-cost.png" width="90%" alt="Score versus tokens per query for MemSeeker and ten baseline configurations. A gold star marks MemSeeker near the upper left."></a>
-  <br>
-  <em>The gold star marks MemSeeker. Higher scores are better, and moving left means fewer tokens per query.</em>
-</p>
+Choose an OpenAI-compatible Chat Completions endpoint that supports tool calling
+and low reasoning effort.
 
 ## Run the general suite
-
-**8 benchmarks · 300 questions each · 2,400 questions total**
 
 Follow the [data preparation guide](bench/rebuild/README.md#rebuild) to populate
 `bench/data/`. The repository includes the [frozen question IDs](bench/rebuild/general-suite-index.json).

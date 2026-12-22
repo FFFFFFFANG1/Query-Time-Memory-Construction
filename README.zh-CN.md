@@ -5,57 +5,26 @@
 </p>
 
 <p align="center">
-  <a href="#快速上手"><strong>快速上手</strong></a> &nbsp;·&nbsp;
-  <a href="#工作原理">工作原理</a> &nbsp;·&nbsp;
-  <a href="#配置模型">配置模型</a> &nbsp;·&nbsp;
-  <a href="#论文结果">论文结果</a> &nbsp;·&nbsp;
-  <a href="#运行通用评测">运行通用评测</a> &nbsp;·&nbsp;
-  <a href="memseeker/README.md">Agent 指南</a>
+  <a href="#工作原理"><strong>工作原理</strong></a> &nbsp;·&nbsp;
+  <a href="#通用评测集">通用评测集</a> &nbsp;·&nbsp;
+  <a href="#持久化如何帮助后续问答">持久化的作用</a> &nbsp;·&nbsp;
+  <a href="#配置模型">环境配置</a> &nbsp;·&nbsp;
+  <a href="#运行通用评测">运行评测</a>
 </p>
 
 **MemSeeker 在回答问题的过程中构建记忆。** 它从对话或文档中检索证据，记下已经确认的事实和仍需查明的问题。回答完成后，有多条原始记录支持的结论会保留下来，供后续问题复用。每条结论都可以追溯到原始证据。
 
-## 快速上手
-
-先用四条消息体验一次本地 BM25 检索。准备好 Python 3.12，在仓库根目录运行以下命令。
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m memseeker.src.demo
-```
-
-> **参加灯塔之旅，我们几点在哪里集合？我需要带什么？**
-
-只有 Leo 的消息包含检索词 `lighthouse`，但集合时间、地点和要带的物品都在 Mia 的前后两条消息里。
-
-| 检索位置 | 记录编号 | 对话译文 |
-| :--- | :--- | :--- |
-| 上一条 | `R1.1` | **Mia** · 8:30 在北入口集合。 |
-| **命中** | `R2.1` | **Leo** · 是说**灯塔**之旅吗？ |
-| 下一条 | `R3.1` | **Mia** · 对，带上雨衣。 |
-
-这个示例只展示检索结果，无需 API 密钥、模型权重或评测数据。想让 Agent 根据证据作答，请继续看[配置模型](#配置模型)。
-
-<details>
-<summary>查看程序实际返回的英文原文</summary>
-
-```text
-<raw>
-[Previous] [R1.1] Mia: Meet at the north entrance at 8:30.
-</raw>
-<raw>
-[Match] [R2.1] Leo: For the lighthouse tour?
-</raw>
-<raw>
-[Next] [R3.1] Mia: Yes, bring a raincoat.
-</raw>
-```
-
-</details>
-
 ## 工作原理
+
+**什么时候构建记忆？答完一道题，哪些信息值得留给下一题？**
+
+| 方法 | 何时构建知识 | 下一题能用什么 |
+| :--- | :--- | :--- |
+| Memory as System（MaS） | 在问题到来前，从原始记录中提取并整合事实。 | 预先构建的记忆库。只查询记忆库时，很难找回提取阶段遗漏的细节。 |
+| Memory as Agent（无状态 MaA） | 每次根据问题搜索原始记录并推理。 | 原始记录。即使两题需要相同证据，Agent 也要重新推导。 |
+| **MemSeeker** | **由当前问题决定查什么、记什么。** | **原始记录和先前问答中带引用的结论。** |
+
+这就是**查询时记忆构建（QTMC）**。MemSeeker 从空的结论库开始，搜索时用工作笔记指导下一步。回答完成后，程序按规则将有证据支持的结论及其引用写入长期记忆，无需额外调用大模型。
 
 <p align="center">
   <a href="docs/assets/memseeker-overview.png"><img src="docs/assets/memseeker-overview.png" width="100%" alt="MemSeeker 先检索原始记录与已有结论，再交替搜索和总结，最后将有证据支持的结论写入分层证据树。"></a>
@@ -66,6 +35,9 @@ python -m memseeker.src.demo
 1. **检索证据。** 在通用评测中，MemSeeker 直接用原始问题进行首轮检索，最多取回 8 条原始命中和 8 条来自同一语料先前问题的结论（claim）。Agent 先看到结论，再看到原始记录。
 2. **更新笔记。** Agent 把有据可查的事实写入 `Known`，从 `Gaps` 中删去已解决的问题。证据充足时直接回答，否则继续检索。每轮最多并行调用 4 次 `search` 或 `bash`。
 3. **复用结论。** 保存一条结论至少需要两条不同的原始记录作为依据。同一条记录的多个分片只算一条。[分层证据树（HET）](memseeker/README.md#cross-question-memory)保存这些结论及其来源，后续问题可以在同一语料中检索它们。
+
+<details>
+<summary>展开查看三层上下文与两种检索模式</summary>
 
 ### Agent 能看到什么？
 
@@ -85,11 +57,50 @@ python -m memseeker.src.demo
 | **检索单位** | 单条消息或单步操作，附相邻上下文 | 文档分片 |
 | **切片策略** | 不超过 716 tokens 的消息保持完整，更长的消息按目标 512 tokens 动态切分 | 默认目标为每片 1,024 tokens |
 | **结论管理** | 有日期时标注提及时间，总结时可以修订 | 保存静态结论 |
-| **评测集** | LoCoMo-Refined、LongMemEval、Memora、BEAM、AMA | CL-bench、CL-bench-Life、HotpotQA |
 
 如果想使用自己的数据，可以查看[对话与文档格式](memseeker/README.md#retrieval)和[单题运行示例](memseeker/README.md#indexes-and-running-the-agent)。
 
+</details>
+
+## 通用评测集
+
+**4 个领域 · 8 个评测集 · 每组 300 题 · 共 2,400 题，覆盖 953 份语料**
+
+| 任务领域 | 评测集 | 题数 |
+| :--- | :--- | ---: |
+| 对话与个性化记忆 | LoCoMo-Refined、LongMemEval、BEAM、Memora | 1,200 |
+| Agent 轨迹回忆 | AMA-Bench | 300 |
+| 多文档推理 | HotpotQA-Shared | 300 |
+| 上下文学习 | CL-bench、CL-bench Life | 600 |
+
+记忆按语料隔离。当前题单中，LongMemEval 和两个 CL 评测集的每份语料只对应一道题，因此可以检验搜索能力，但没有跨题复用的机会。
+
+<p align="center">
+  <a href="docs/assets/general-performance-vs-cost.png"><img src="docs/assets/general-performance-vs-cost.png" width="90%" alt="论文中 MemSeeker 与十组基线配置的得分和每题 token 用量对比。金色星标位于图的左上方。"></a>
+  <br>
+  <em>论文中的通用评测结果。金色星标代表 MemSeeker。位置越靠上，得分越高。越靠左，每题消耗的 token 越少。</em>
+</p>
+
+## 持久化如何帮助后续问答
+
+**MuSiQue 消融实验**（论文表 3）固定 Agent 架构，只改变它能否使用分层证据树。先用 105 道题积累记忆，再用 **145 道证据有重叠的新题**测试。面对新问题，Agent 可以沿用已有结论，把搜索集中在缺失的证据上。
+
+| MuSiQue B 组 | 准确率 ↑ | 需要追加搜索的题目占比 ↓ | 总 token 用量 ↓ |
+| :--- | ---: | ---: | ---: |
+| 无状态 | 71.03% | 81.38% | 378 万 |
+| **启用持久化** | **77.93%** | **50.34%** | **226 万** |
+
+在这 145 道新题上，准确率提高了 **6.90 个百分点**，token 用量减少了 **40.2%**。用量不含预热阶段。追加搜索指首轮检索之后继续发起的搜索。
+
 ## 配置模型
+
+使用 Python 3.12，在仓库根目录运行以下命令。
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
 
 Agent 的只读 Bash 工具依赖 Linux、Bubblewrap（`bwrap`）和 ripgrep（`rg`）。在 Debian 或 Ubuntu 上可以运行 `sudo apt-get install bubblewrap ripgrep` 安装工具。
 
@@ -105,23 +116,9 @@ cp .env.example .env
 | Embedding | `EMBEDDING_MODEL`、`EMBEDDING_BASE`、`EMBEDDING_API_KEY` | 混合检索 |
 | Judge | `JUDGE_LLM`、`JUDGE_LLM_BASE`、`JUDGE_API_KEY` | 评测打分 |
 
-要让模型回答灯塔示例，**只需填写 Agent 配置**。接口需要兼容 OpenAI Chat Completions，支持工具调用和低推理强度。以下命令会把示例发送给配置的模型，并把轨迹写入 `cache/demo/run-*/logs/trajectories.jsonl`。
-
-```bash
-python -m memseeker.src.demo --answer --env .env
-```
-
-## 论文结果
-
-<p align="center">
-  <a href="docs/assets/general-performance-vs-cost.png"><img src="docs/assets/general-performance-vs-cost.png" width="90%" alt="论文中 MemSeeker 与十组基线配置的得分和每题 token 用量对比。金色星标位于图的左上方。"></a>
-  <br>
-  <em>金色星标代表 MemSeeker。位置越靠上，得分越高。越靠左，每题消耗的 token 越少。</em>
-</p>
+请选择兼容 OpenAI Chat Completions、支持工具调用和低推理强度的接口。
 
 ## 运行通用评测
-
-**8 个评测集 · 每组 300 题 · 共 2,400 题**
 
 按[数据准备指南](bench/rebuild/README.md#rebuild)将数据放入 `bench/data/`。仓库提供[固定题目清单](bench/rebuild/general-suite-index.json)，原始数据和向量索引保存在本地。
 
